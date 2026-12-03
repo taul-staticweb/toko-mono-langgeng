@@ -186,7 +186,7 @@ async function handleLogin(e) {
   const pin = pinInput.value.trim();
 
   if (!pin) return;
-  if (API_URL.includes("https://script.google.com/macros/s/AKfycbyqSZi5BN4p3h1idFkJ365uwpUwYOBhCMvJutX48tLTvq0P6fAr6JqBo380aYJQZurL5Q/exec")) {
+  if (API_URL.includes("TEMPEL_URL_WEB_APP")) {
     errorEl.textContent = "URL Web App belum diisi di file app.js.";
     errorEl.classList.remove("hidden");
     return;
