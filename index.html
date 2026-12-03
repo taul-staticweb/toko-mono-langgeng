@@ -25,10 +25,10 @@
         <input
           type="password"
           id="pin-input"
-          inputmode="numeric"
+          inputmode="text"
           autocomplete="off"
-          placeholder="••••••"
-          maxlength="12"
+          placeholder="Masukkan PIN"
+          maxlength="32"
           required
         />
         <p id="pin-error" class="error-text hidden"></p>
@@ -41,14 +41,10 @@
 
   <!-- APLIKASI UTAMA -->
   <div id="app-shell" class="app-shell hidden">
-    <!-- Header -->
+    <!-- Header (Tanpa logo ML, tanpa periode, tanpa tombol kunci) -->
     <header class="app-header">
       <div class="header-left">
-        <div class="header-logo">ML</div>
-        <div>
-          <h1 class="header-title">Toko Mono Langgeng</h1>
-          <span id="header-periode" class="header-subtitle">Memuat data...</span>
-        </div>
+        <h1 class="header-title">Toko Mono Langgeng</h1>
       </div>
       <div class="header-actions">
         <button type="button" id="btn-refresh" class="icon-btn" title="Muat ulang data" aria-label="Muat ulang data">
@@ -57,13 +53,6 @@
             <polyline points="1 20 1 14 7 14"></polyline>
             <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
           </svg>
-        </button>
-        <button type="button" id="btn-logout" class="btn-lock" title="Kunci / Keluar">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-          </svg>
-          <span>Kunci</span>
         </button>
       </div>
     </header>
@@ -101,7 +90,7 @@
               <div id="kpi-piutang-orang" class="kpi-meta">0 pelanggan</div>
             </div>
             <div class="kpi-card">
-              <div class="kpi-label">Saldo Tabungan Lebaran</div>
+              <div class="kpi-label">Saldo Tabungan</div>
               <div id="kpi-tabungan-saldo" class="kpi-value-sm text-green">Rp 0</div>
               <div id="kpi-tabungan-orang" class="kpi-meta">0 peserta</div>
             </div>
@@ -191,10 +180,10 @@
               </div>
             </div>
 
-            <div class="form-group">
+            <div class="form-group autocomplete-wrap">
               <label for="belanja-supplier">Supplier / Toko</label>
-              <input type="text" id="belanja-supplier" list="supplier-suggestions" placeholder="Ketik atau pilih nama supplier" />
-              <datalist id="supplier-suggestions"></datalist>
+              <input type="text" id="belanja-supplier" placeholder="Ketik atau pilih nama supplier..." autocomplete="off" />
+              <div id="belanja-supplier-dropdown" class="autocomplete-dropdown hidden"></div>
             </div>
 
             <div class="form-group">
@@ -286,6 +275,14 @@
           </form>
         </div>
 
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="search" id="search-hutang" class="search-input" placeholder="Cari nama, nominal, atau keterangan..." />
+        </div>
+
         <div class="subtab-bar" data-module="hutang">
           <button type="button" class="subtab-btn active" data-subtab="hutang-aktif">Daftar Penghutang</button>
           <button type="button" class="subtab-btn" data-subtab="hutang-riwayat">Semua Riwayat</button>
@@ -299,7 +296,7 @@
         </div>
       </section>
 
-      <!-- TAB 5: PROGRAM TABUNGAN IDUL FITRI -->
+      <!-- TAB 5: PROGRAM TABUNGAN (TANPA PERIODE) -->
       <section id="tab-tabungan" class="tab-panel">
         <div class="card">
           <div class="card-header">
@@ -320,13 +317,6 @@
                 <input type="date" id="tabungan-tanggal" required />
               </div>
               <div class="form-group">
-                <label for="tabungan-periode">Periode</label>
-                <input type="text" id="tabungan-periode" readonly class="input-readonly" />
-              </div>
-            </div>
-
-            <div class="form-row-2">
-              <div class="form-group">
                 <label for="tabungan-tipe">Tipe Mutasi</label>
                 <select id="tabungan-tipe" required>
                   <option value="SETOR">SETOR (Menabung)</option>
@@ -334,10 +324,11 @@
                   <option value="TARIK_TUNAI">TARIK TUNAI</option>
                 </select>
               </div>
-              <div class="form-group">
-                <label for="tabungan-nominal">Nominal (Rp)</label>
-                <input type="text" id="tabungan-nominal" class="rupiah-input" inputmode="numeric" placeholder="0" required />
-              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="tabungan-nominal">Nominal (Rp)</label>
+              <input type="text" id="tabungan-nominal" class="rupiah-input" inputmode="numeric" placeholder="0" required />
             </div>
 
             <div class="form-group">
@@ -347,6 +338,14 @@
 
             <button type="submit" class="btn btn-primary btn-block" data-submit-btn>Simpan Tabungan</button>
           </form>
+        </div>
+
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="search" id="search-tabungan" class="search-input" placeholder="Cari nama, nominal, atau keterangan..." />
         </div>
 
         <div class="subtab-bar" data-module="tabungan">
@@ -364,7 +363,7 @@
 
     </main>
 
-    <!-- BOTTOM NAVIGATION BAR (5 TAB) -->
+    <!-- BOTTOM NAVIGATION BAR (5 TAB, IKON TABUNGAN DOMPET) -->
     <nav class="bottom-nav" aria-label="Navigasi Utama">
       <button type="button" class="nav-item active" data-tab="ringkasan">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -401,8 +400,9 @@
       </button>
       <button type="button" class="nav-item" data-tab="tabungan">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"></path>
-          <path d="M2 9v1c0 1.1.9 2 2 2h1"></path>
+          <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path>
+          <path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path>
+          <path d="M18 12a2 2 0 0 0 0 4h4v-4Z"></path>
         </svg>
         <span>Tabungan</span>
       </button>
