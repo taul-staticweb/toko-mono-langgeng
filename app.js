@@ -2,7 +2,7 @@
 // KONFIGURASI API GOOGLE APPS SCRIPT
 // Tempelkan URL Web App hasil Deploy Apps Script di bawah ini:
 // ========================================================
-const API_URL = "TEMPEL_URL_WEB_APP_APPS_SCRIPT_DI_SINI";
+const API_URL = "https://script.google.com/macros/s/AKfycbyqSZi5BN4p3h1idFkJ365uwpUwYOBhCMvJutX48tLTvq0P6fAr6JqBo380aYJQZurL5Q/exec";
 
 const STORAGE_PIN_KEY = "tml_session_pin";
 const IDLE_TIMEOUT_MS = 60 * 1000; // 1 menit tanpa interaksi -> refresh & kunci ulang
