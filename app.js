@@ -2,14 +2,14 @@
 // KONFIGURASI API GOOGLE APPS SCRIPT
 // Tempelkan URL Web App hasil Deploy Apps Script di bawah ini:
 // ========================================================
-const API_URL = "https://script.google.com/macros/s/AKfycbx8_nMx_N4bWYzsbee0upPB03wWGPvcRimsQWwvPbcrAjoBdB9dqc8_az2f3HQPWsJsPg/exec";
+const API_URL = "TEMPEL_URL_WEB_APP_APPS_SCRIPT_DI_SINI";
 
 const STORAGE_PIN_KEY = "tml_session_pin";
+const IDLE_TIMEOUT_MS = 60 * 1000; // 1 menit tanpa interaksi -> refresh & kunci ulang
 
 // State Aplikasi
 const state = {
   pin: "",
-  periodeAktif: "Idul Fitri 2027",
   omset: [],
   belanja: [],
   pelanggan: [],
@@ -17,7 +17,9 @@ const state = {
   tabungan: [],
   clientIpCache: null,
   newCustomerTarget: null,
-  editingContext: null
+  editingContext: null,
+  idleTimer: null,
+  lastActivityAt: Date.now()
 };
 
 // ========================================================
@@ -26,11 +28,13 @@ const state = {
 document.addEventListener("DOMContentLoaded", () => {
   initDefaults();
   bindEvents();
+  setupIdleAutoLock();
 
   const savedPin = localStorage.getItem(STORAGE_PIN_KEY);
   if (savedPin) {
     state.pin = savedPin;
     showAppShell();
+    resetIdleTimer();
     loadAllData();
   } else {
     showPinScreen();
@@ -56,15 +60,51 @@ function initDefaults() {
 }
 
 // ========================================================
+// AUTO LOCK & REFRESH OTOMATIS 1 MENIT TANPA INTERAKSI
+// ========================================================
+function setupIdleAutoLock() {
+  const events = ["mousemove", "mousedown", "keydown", "touchstart", "scroll", "input", "click"];
+  events.forEach((evt) => {
+    document.addEventListener(evt, () => {
+      if (state.pin) resetIdleTimer();
+    }, { passive: true });
+  });
+
+  // Tangani jika HP/tab sempat ditinggal di background >= 1 menit
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && state.pin) {
+      if (Date.now() - state.lastActivityAt >= IDLE_TIMEOUT_MS) {
+        forceIdleRefresh();
+      } else {
+        resetIdleTimer();
+      }
+    }
+  });
+}
+
+function resetIdleTimer() {
+  state.lastActivityAt = Date.now();
+  clearTimeout(state.idleTimer);
+  state.idleTimer = setTimeout(() => {
+    if (state.pin) forceIdleRefresh();
+  }, IDLE_TIMEOUT_MS);
+}
+
+function forceIdleRefresh() {
+  localStorage.removeItem(STORAGE_PIN_KEY);
+  state.pin = "";
+  window.location.reload();
+}
+
+// ========================================================
 // EVENT LISTENERS
 // ========================================================
 function bindEvents() {
   // Login PIN
   document.getElementById("pin-form").addEventListener("submit", handleLogin);
 
-  // Header actions
+  // Header refresh
   document.getElementById("btn-refresh").addEventListener("click", () => loadAllData(true));
-  document.getElementById("btn-logout").addEventListener("click", handleLogout);
 
   // Bottom Navigation (5 Tab)
   document.querySelectorAll(".bottom-nav .nav-item").forEach((btn) => {
@@ -103,10 +143,12 @@ function bindEvents() {
   document.getElementById("form-pelanggan-baru").addEventListener("submit", submitPelangganBaru);
   document.getElementById("form-edit").addEventListener("submit", submitEditModal);
 
-  // Filter Riwayat
+  // Filter & Pencarian Riwayat
   document.getElementById("filter-omset-bulan").addEventListener("change", renderOmsetList);
   document.getElementById("filter-belanja-jenis").addEventListener("change", renderBelanjaList);
   document.getElementById("filter-belanja-bulan").addEventListener("change", renderBelanjaList);
+  document.getElementById("search-hutang").addEventListener("input", renderHutangViews);
+  document.getElementById("search-tabungan").addEventListener("input", renderTabunganViews);
 
   // Tombol + Pelanggan Baru
   document.querySelectorAll("[data-open-new-customer]").forEach((btn) => {
@@ -127,9 +169,10 @@ function bindEvents() {
     });
   });
 
-  // Autocomplete Pelanggan
+  // Autocomplete Dropdown: Pelanggan (Hutang & Tabungan) + Supplier (Belanja)
   setupCustomerAutocomplete("hutang");
   setupCustomerAutocomplete("tabungan");
+  setupSupplierAutocomplete();
 }
 
 // ========================================================
@@ -159,10 +202,10 @@ async function handleLogin(e) {
 
     if (json.status === "success") {
       state.pin = pin;
-      state.periodeAktif = json.periodeAktif || state.periodeAktif;
       localStorage.setItem(STORAGE_PIN_KEY, pin);
       pinInput.value = "";
       showAppShell();
+      resetIdleTimer();
       await loadAllData();
     } else {
       errorEl.textContent = json.message || "PIN salah.";
@@ -176,9 +219,10 @@ async function handleLogin(e) {
   }
 }
 
-function handleLogout() {
+function handleSessionExpired() {
   localStorage.removeItem(STORAGE_PIN_KEY);
   state.pin = "";
+  clearTimeout(state.idleTimer);
   showPinScreen();
 }
 
@@ -192,7 +236,7 @@ async function loadAllData(showNotif = false) {
     const json = await res.json();
 
     if (json.code === "UNAUTHORIZED") {
-      handleLogout();
+      handleSessionExpired();
       showToast("PIN berubah atau tidak valid. Silakan masuk ulang.", true);
       return;
     }
@@ -201,15 +245,11 @@ async function loadAllData(showNotif = false) {
       throw new Error(json.message || "Gagal memuat data.");
     }
 
-    state.periodeAktif = json.periodeAktif || state.periodeAktif;
     state.omset = json.data.omset || [];
     state.belanja = json.data.belanja || [];
     state.pelanggan = json.data.pelanggan || [];
     state.hutang = json.data.hutang || [];
     state.tabungan = json.data.tabungan || [];
-
-    document.getElementById("header-periode").textContent = `Periode: ${state.periodeAktif}`;
-    document.getElementById("tabungan-periode").value = state.periodeAktif;
 
     renderAll();
     if (showNotif) showToast("Data berhasil diperbarui.");
@@ -243,7 +283,7 @@ async function postToApi(action, data, submitBtn, defaultBtnText) {
 
     const json = await res.json();
     if (json.code === "UNAUTHORIZED") {
-      handleLogout();
+      handleSessionExpired();
       throw new Error("Sesi tidak valid. Silakan masukkan PIN kembali.");
     }
     if (json.status !== "success") {
@@ -426,7 +466,6 @@ async function submitTabungan(e) {
 
   const payload = {
     Tanggal: document.getElementById("tabungan-tanggal").value,
-    Periode: document.getElementById("tabungan-periode").value || state.periodeAktif,
     ID_Pelanggan: idPelanggan,
     Nama_Pelanggan: namaPelanggan,
     Tipe: document.getElementById("tabungan-tipe").value,
@@ -440,7 +479,6 @@ async function submitTabungan(e) {
     form.reset();
     document.getElementById("tabungan-pelanggan-id").value = "";
     document.getElementById("tabungan-tanggal").value = getTodayYMD();
-    document.getElementById("tabungan-periode").value = state.periodeAktif;
     await loadAllData();
   } catch (err) {
     showToast(err.message, true);
@@ -480,7 +518,6 @@ async function submitPelangganBaru(e) {
 // ========================================================
 function renderAll() {
   renderDashboard();
-  renderSupplierSuggestions();
   renderOmsetList();
   renderBelanjaList();
   renderHutangViews();
@@ -513,7 +550,7 @@ function renderDashboard() {
   document.getElementById("kpi-piutang-aktif").textContent = formatRp(totalPiutang);
   document.getElementById("kpi-piutang-orang").textContent = `${debtors.length} pelanggan`;
 
-  // Total Saldo Tabungan Lebaran (Periode Aktif)
+  // Total Saldo Tabungan
   const savers = computeSaversSummary().filter((s) => s.saldo !== 0 || s.setor > 0);
   const totalTabungan = savers.reduce((sum, s) => sum + s.saldo, 0);
   document.getElementById("kpi-tabungan-saldo").textContent = formatRp(totalTabungan);
@@ -533,15 +570,6 @@ function renderDashboard() {
   const selisihEl = document.getElementById("rekap-selisih-bulan");
   selisihEl.textContent = formatRp(selisih);
   selisihEl.className = selisih >= 0 ? "text-green" : "text-danger";
-}
-
-function renderSupplierSuggestions() {
-  const datalist = document.getElementById("supplier-suggestions");
-  const suppliers = [...new Set(
-    state.belanja.map((b) => String(b.Supplier || "").trim()).filter(Boolean)
-  )].sort();
-
-  datalist.innerHTML = suppliers.map((s) => `<option value="${escapeHtml(s)}"></option>`).join("");
 }
 
 function renderOmsetList() {
@@ -618,6 +646,19 @@ function renderBelanjaList() {
   }).join("");
 }
 
+function matchesSearchQuery(query, fields) {
+  if (!query) return true;
+  const q = query.toLowerCase();
+  const qDigits = q.replace(/\D/g, "");
+
+  return fields.some((val) => {
+    const str = String(val ?? "").toLowerCase();
+    if (str.includes(q)) return true;
+    if (qDigits && typeof val === "number" && String(val).includes(qDigits)) return true;
+    return false;
+  });
+}
+
 function computeDebtorsSummary() {
   const map = {};
   state.hutang.forEach((h) => {
@@ -628,24 +669,40 @@ function computeDebtorsSummary() {
         Nama_Pelanggan: h.Nama_Pelanggan,
         tambah: 0,
         bayar: 0,
-        sisa: 0
+        sisa: 0,
+        keterangans: [],
+        nominals: []
       };
     }
     const nom = Number(h.Nominal || 0);
     if (h.Tipe === "TAMBAH") map[id].tambah += nom;
     else if (h.Tipe === "BAYAR") map[id].bayar += nom;
     map[id].sisa = map[id].tambah - map[id].bayar;
+    if (h.Keterangan) map[id].keterangans.push(h.Keterangan);
+    map[id].nominals.push(nom, formatRp(nom));
   });
   return Object.values(map).sort((a, b) => b.sisa - a.sisa);
 }
 
 function renderHutangViews() {
-  // Sub-tampilan 1: Daftar Penghutang aktif > Rp 0
+  const query = (document.getElementById("search-hutang").value || "").trim();
+
+  // Sub-tampilan 1: Daftar Penghutang aktif > Rp 0 (atau hasil pencarian)
   const debtorsEl = document.getElementById("list-penghutang");
-  const debtors = computeDebtorsSummary().filter((d) => d.sisa > 0);
+  const debtors = computeDebtorsSummary()
+    .filter((d) => d.sisa > 0)
+    .filter((d) => matchesSearchQuery(query, [
+      d.Nama_Pelanggan,
+      d.sisa,
+      formatRp(d.sisa),
+      d.tambah,
+      d.bayar,
+      ...d.keterangans,
+      ...d.nominals
+    ]));
 
   if (!debtors.length) {
-    debtorsEl.innerHTML = `<div class="empty-state">Tidak ada pelanggan yang memiliki hutang aktif.</div>`;
+    debtorsEl.innerHTML = `<div class="empty-state">${query ? "Tidak ada penghutang yang cocok dengan pencarian." : "Tidak ada pelanggan yang memiliki hutang aktif."}</div>`;
   } else {
     debtorsEl.innerHTML = debtors.map((d) => `
       <div class="history-card clickable" onclick="openCustomerDetail('hutang', '${escapeHtml(d.ID_Pelanggan)}')">
@@ -665,10 +722,20 @@ function renderHutangViews() {
 
   // Sub-tampilan 2: Semua Riwayat Transaksi Hutang
   const historyEl = document.getElementById("list-hutang-riwayat");
-  const items = state.hutang.slice().sort((a, b) => String(b.Tanggal).localeCompare(String(a.Tanggal)));
+  const items = state.hutang
+    .filter((r) => matchesSearchQuery(query, [
+      r.Nama_Pelanggan,
+      r.Nominal,
+      formatRp(r.Nominal),
+      r.Keterangan,
+      r.Tipe,
+      r.Tanggal
+    ]))
+    .slice()
+    .sort((a, b) => String(b.Tanggal).localeCompare(String(a.Tanggal)));
 
   if (!items.length) {
-    historyEl.innerHTML = `<div class="empty-state">Belum ada riwayat transaksi hutang.</div>`;
+    historyEl.innerHTML = `<div class="empty-state">${query ? "Tidak ada riwayat hutang yang cocok dengan pencarian." : "Belum ada riwayat transaksi hutang."}</div>`;
   } else {
     historyEl.innerHTML = items.map((r) => `
       <div class="history-card">
@@ -693,34 +760,48 @@ function renderHutangViews() {
 
 function computeSaversSummary() {
   const map = {};
-  state.tabungan
-    .filter((t) => !t.Periode || t.Periode === state.periodeAktif)
-    .forEach((t) => {
-      const id = t.ID_Pelanggan;
-      if (!map[id]) {
-        map[id] = {
-          ID_Pelanggan: id,
-          Nama_Pelanggan: t.Nama_Pelanggan,
-          setor: 0,
-          terpakai: 0,
-          saldo: 0
-        };
-      }
-      const nom = Number(t.Nominal || 0);
-      if (t.Tipe === "SETOR") map[id].setor += nom;
-      else map[id].terpakai += nom;
-      map[id].saldo = map[id].setor - map[id].terpakai;
-    });
+  state.tabungan.forEach((t) => {
+    const id = t.ID_Pelanggan;
+    if (!map[id]) {
+      map[id] = {
+        ID_Pelanggan: id,
+        Nama_Pelanggan: t.Nama_Pelanggan,
+        setor: 0,
+        terpakai: 0,
+        saldo: 0,
+        keterangans: [],
+        nominals: []
+      };
+    }
+    const nom = Number(t.Nominal || 0);
+    if (t.Tipe === "SETOR") map[id].setor += nom;
+    else map[id].terpakai += nom;
+    map[id].saldo = map[id].setor - map[id].terpakai;
+    if (t.Keterangan) map[id].keterangans.push(t.Keterangan);
+    map[id].nominals.push(nom, formatRp(nom));
+  });
   return Object.values(map).sort((a, b) => b.saldo - a.saldo);
 }
 
 function renderTabunganViews() {
+  const query = (document.getElementById("search-tabungan").value || "").trim();
+
   // Sub-tampilan 1: Daftar Penabung
   const saversEl = document.getElementById("list-penabung");
-  const savers = computeSaversSummary();
+  const savers = computeSaversSummary().filter((s) =>
+    matchesSearchQuery(query, [
+      s.Nama_Pelanggan,
+      s.saldo,
+      formatRp(s.saldo),
+      s.setor,
+      s.terpakai,
+      ...s.keterangans,
+      ...s.nominals
+    ])
+  );
 
   if (!savers.length) {
-    saversEl.innerHTML = `<div class="empty-state">Belum ada peserta tabungan pada periode ${escapeHtml(state.periodeAktif)}.</div>`;
+    saversEl.innerHTML = `<div class="empty-state">${query ? "Tidak ada penabung yang cocok dengan pencarian." : "Belum ada peserta tabungan."}</div>`;
   } else {
     saversEl.innerHTML = savers.map((s) => `
       <div class="history-card clickable" onclick="openCustomerDetail('tabungan', '${escapeHtml(s.ID_Pelanggan)}')">
@@ -740,10 +821,20 @@ function renderTabunganViews() {
 
   // Sub-tampilan 2: Riwayat Mutasi Tabungan
   const historyEl = document.getElementById("list-tabungan-riwayat");
-  const items = state.tabungan.slice().sort((a, b) => String(b.Tanggal).localeCompare(String(a.Tanggal)));
+  const items = state.tabungan
+    .filter((r) => matchesSearchQuery(query, [
+      r.Nama_Pelanggan,
+      r.Nominal,
+      formatRp(r.Nominal),
+      r.Keterangan,
+      r.Tipe,
+      r.Tanggal
+    ]))
+    .slice()
+    .sort((a, b) => String(b.Tanggal).localeCompare(String(a.Tanggal)));
 
   if (!items.length) {
-    historyEl.innerHTML = `<div class="empty-state">Belum ada riwayat mutasi tabungan.</div>`;
+    historyEl.innerHTML = `<div class="empty-state">${query ? "Tidak ada riwayat mutasi yang cocok dengan pencarian." : "Belum ada riwayat mutasi tabungan."}</div>`;
   } else {
     historyEl.innerHTML = items.map((r) => {
       const isSetor = r.Tipe === "SETOR";
@@ -752,7 +843,7 @@ function renderTabunganViews() {
           <div class="history-top">
             <div>
               <div class="history-title">${escapeHtml(r.Nama_Pelanggan)}</div>
-              <div class="history-date">${formatTanggalIndo(r.Tanggal)} • ${escapeHtml(r.Periode || "")}</div>
+              <div class="history-date">${formatTanggalIndo(r.Tanggal)}</div>
             </div>
             <div class="history-amount ${isSetor ? "text-green" : "text-danger"}">
               ${isSetor ? "+" : "-"} ${formatRp(r.Nominal)}
@@ -770,7 +861,7 @@ function renderTabunganViews() {
 }
 
 // ========================================================
-// AUTOCOMPLETE PELANGGAN & MODAL DETAIL
+// AUTOCOMPLETE DROPDOWN (PELANGGAN & SUPPLIER BELANJA)
 // ========================================================
 function setupCustomerAutocomplete(target) {
   const input = document.getElementById(`${target}-pelanggan-input`);
@@ -817,6 +908,51 @@ function setupCustomerAutocomplete(target) {
   });
 }
 
+function setupSupplierAutocomplete() {
+  const input = document.getElementById("belanja-supplier");
+  const dropdown = document.getElementById("belanja-supplier-dropdown");
+
+  function renderDropdown(query) {
+    const q = query.trim().toLowerCase();
+    const allSuppliers = [...new Set(
+      state.belanja.map((b) => String(b.Supplier || "").trim()).filter(Boolean)
+    )].sort();
+
+    const matches = allSuppliers.filter((s) => s.toLowerCase().includes(q)).slice(0, 15);
+
+    if (!matches.length) {
+      if (q) {
+        dropdown.innerHTML = `<div class="autocomplete-item"><small>Supplier baru: "${escapeHtml(query.trim())}" akan tersimpan</small></div>`;
+        dropdown.classList.remove("hidden");
+      } else {
+        dropdown.classList.add("hidden");
+      }
+      return;
+    }
+
+    dropdown.innerHTML = matches.map((s) => `
+      <div class="autocomplete-item" data-supplier="${escapeHtml(s)}">
+        <strong>${escapeHtml(s)}</strong>
+        <small>Pilih</small>
+      </div>
+    `).join("");
+    dropdown.classList.remove("hidden");
+  }
+
+  input.addEventListener("focus", () => renderDropdown(input.value));
+  input.addEventListener("input", () => renderDropdown(input.value));
+
+  dropdown.addEventListener("click", (e) => {
+    const item = e.target.closest(".autocomplete-item");
+    if (!item || !item.dataset.supplier) return;
+    input.value = item.dataset.supplier;
+    dropdown.classList.add("hidden");
+  });
+}
+
+// ========================================================
+// MODAL DETAIL PELANGGAN
+// ========================================================
 window.openCustomerDetail = function(moduleName, idPelanggan) {
   const customer = state.pelanggan.find((p) => p.ID_Pelanggan === idPelanggan) || {};
   document.getElementById("detail-nama").textContent = customer.Nama || "Pelanggan";
@@ -1009,10 +1145,6 @@ window.openEditModal = function(moduleName, recordId) {
         <input type="date" id="edit-tanggal" value="${escapeHtml(rec.Tanggal)}" required />
       </div>
       <div class="form-group">
-        <label>Periode</label>
-        <input type="text" id="edit-periode" value="${escapeHtml(rec.Periode || state.periodeAktif)}" required />
-      </div>
-      <div class="form-group">
         <label>Tipe Mutasi</label>
         <select id="edit-tipe" required>
           <option value="SETOR" ${rec.Tipe === "SETOR" ? "selected" : ""}>SETOR</option>
@@ -1084,7 +1216,6 @@ async function submitEditModal(e) {
       ID_Pelanggan: sel.value,
       Nama_Pelanggan: sel.options[sel.selectedIndex].text,
       Tanggal: document.getElementById("edit-tanggal").value,
-      Periode: document.getElementById("edit-periode").value.trim(),
       Tipe: document.getElementById("edit-tipe").value,
       Nominal: parseRupiah(document.getElementById("edit-nominal").value),
       Keterangan: document.getElementById("edit-keterangan").value.trim()
