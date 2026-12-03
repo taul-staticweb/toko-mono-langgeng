@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#15803d" />
+  <title>Toko Mono Langgeng — Pencatatan Digital</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- LAYAR KUNCI PIN -->
+  <div id="pin-screen" class="pin-screen">
+    <div class="pin-card">
+      <div class="brand-badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9 22 9 12 15 12 15 22"></polyline>
+        </svg>
+      </div>
+      <h1>Toko Mono Langgeng</h1>
+      <p class="pin-subtitle">Masukkan PIN keluarga untuk membuka buku catatan toko</p>
+
+      <form id="pin-form" class="pin-form">
+        <input
+          type="password"
+          id="pin-input"
+          inputmode="numeric"
+          autocomplete="off"
+          placeholder="••••••"
+          maxlength="12"
+          required
+        />
+        <p id="pin-error" class="error-text hidden"></p>
+        <button type="submit" id="btn-login" class="btn btn-primary btn-block">
+          Buka Catatan Toko
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- APLIKASI UTAMA -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-left">
+        <div class="header-logo">ML</div>
+        <div>
+          <h1 class="header-title">Toko Mono Langgeng</h1>
+          <span id="header-periode" class="header-subtitle">Memuat data...</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="btn-refresh" class="icon-btn" title="Muat ulang data" aria-label="Muat ulang data">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+        </button>
+        <button type="button" id="btn-logout" class="btn-lock" title="Kunci / Keluar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <span>Kunci</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="main-content">
+
+      <!-- TAB 1: RINGKASAN -->
+      <section id="tab-ringkasan" class="tab-panel active">
+        <div class="section-head">
+          <h2>Ringkasan Hari Ini</h2>
+          <span id="today-label" class="date-pill"></span>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card kpi-highlight">
+            <div class="kpi-label">Omset Hari Ini</div>
+            <div id="kpi-omset-total" class="kpi-value">Rp 0</div>
+            <div class="kpi-breakdown">
+              <span>Tunai: <strong id="kpi-omset-tunai">Rp 0</strong></span>
+              <span>Saldo/Non-Tunai: <strong id="kpi-omset-saldo">Rp 0</strong></span>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-label">Belanja &amp; Pengeluaran Hari Ini</div>
+            <div id="kpi-belanja-today" class="kpi-value text-danger">Rp 0</div>
+            <div id="kpi-belanja-count" class="kpi-meta">0 transaksi hari ini</div>
+          </div>
+
+          <div class="kpi-row-2">
+            <div class="kpi-card">
+              <div class="kpi-label">Total Piutang Aktif</div>
+              <div id="kpi-piutang-aktif" class="kpi-value-sm text-amber">Rp 0</div>
+              <div id="kpi-piutang-orang" class="kpi-meta">0 pelanggan</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Saldo Tabungan Lebaran</div>
+              <div id="kpi-tabungan-saldo" class="kpi-value-sm text-green">Rp 0</div>
+              <div id="kpi-tabungan-orang" class="kpi-meta">0 peserta</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Rekap Bulan Berjalan</h3>
+            <span id="month-label" class="badge badge-green"></span>
+          </div>
+          <div class="rekap-list">
+            <div class="rekap-item">
+              <span>Total Omset Bulanan</span>
+              <strong id="rekap-omset-bulan" class="text-green">Rp 0</strong>
+            </div>
+            <div class="rekap-item">
+              <span>Total Belanja Bulanan</span>
+              <strong id="rekap-belanja-bulan" class="text-danger">Rp 0</strong>
+            </div>
+            <div class="rekap-item rekap-total">
+              <span>Selisih (Omset - Belanja)</span>
+              <strong id="rekap-selisih-bulan">Rp 0</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: OMSET HARIAN -->
+      <section id="tab-omset" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <h3>Catat Omset Harian</h3>
+          </div>
+          <form id="form-omset" class="app-form">
+            <div class="form-group">
+              <label for="omset-tanggal">Tanggal</label>
+              <input type="date" id="omset-tanggal" required />
+            </div>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="omset-tunai">Omset Tunai (Rp)</label>
+                <input type="text" id="omset-tunai" class="rupiah-input" inputmode="numeric" placeholder="0" required />
+              </div>
+              <div class="form-group">
+                <label for="omset-saldo">Saldo / QRIS / Transfer</label>
+                <input type="text" id="omset-saldo" class="rupiah-input" inputmode="numeric" placeholder="0" required />
+              </div>
+            </div>
+            <div class="auto-total-box">
+              <span>Total Omset Otomatis</span>
+              <strong id="omset-total-preview">Rp 0</strong>
+            </div>
+            <div class="form-group">
+              <label for="omset-catatan">Catatan (Opsional)</label>
+              <input type="text" id="omset-catatan" placeholder="Misal: Ramai pagi, ada pesanan hajatan" />
+            </div>
+            <button type="submit" class="btn btn-primary btn-block" data-submit-btn>Simpan Omset</button>
+          </form>
+        </div>
+
+        <div class="list-header">
+          <h3>Riwayat Omset</h3>
+          <input type="month" id="filter-omset-bulan" class="filter-input" aria-label="Filter bulan omset" />
+        </div>
+        <div id="list-omset" class="history-list"></div>
+      </section>
+
+      <!-- TAB 3: BELANJA & PENGELUARAN -->
+      <section id="tab-belanja" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <h3>Catat Belanja &amp; Pengeluaran</h3>
+          </div>
+          <form id="form-belanja" class="app-form">
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="belanja-tanggal">Tanggal</label>
+                <input type="date" id="belanja-tanggal" required />
+              </div>
+              <div class="form-group">
+                <label for="belanja-jenis">Jenis</label>
+                <select id="belanja-jenis" required>
+                  <option value="Kulakan">Kulakan (Dagangan)</option>
+                  <option value="Operasional">Operasional (Listrik/Plastik/dll)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="belanja-supplier">Supplier / Toko</label>
+              <input type="text" id="belanja-supplier" list="supplier-suggestions" placeholder="Ketik atau pilih nama supplier" />
+              <datalist id="supplier-suggestions"></datalist>
+            </div>
+
+            <div class="form-group">
+              <label for="belanja-nominal">Nominal (Rp)</label>
+              <input type="text" id="belanja-nominal" class="rupiah-input" inputmode="numeric" placeholder="0" required />
+            </div>
+
+            <div class="form-group">
+              <label>Sumber Dana</label>
+              <div class="pill-group" id="belanja-sumber-group">
+                <label class="pill-option">
+                  <input type="radio" name="belanja-sumber" value="Uang Laci" checked />
+                  <span>Uang Laci</span>
+                </label>
+                <label class="pill-option">
+                  <input type="radio" name="belanja-sumber" value="Uang Dalam" />
+                  <span>Uang Dalam</span>
+                </label>
+                <label class="pill-option">
+                  <input type="radio" name="belanja-sumber" value="Campuran" />
+                  <span>Campuran</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="belanja-keterangan">Keterangan Barang &amp; Rincian</label>
+              <textarea id="belanja-keterangan" rows="2" placeholder="Contoh: Beras 2 karung & minyak 2 dus (800rb uang laci + 1jt uang dalam)" required></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block" data-submit-btn>Simpan Belanja</button>
+          </form>
+        </div>
+
+        <div class="list-header">
+          <h3>Riwayat Belanja</h3>
+          <div class="filter-row">
+            <select id="filter-belanja-jenis" class="filter-input" aria-label="Filter jenis belanja">
+              <option value="">Semua Jenis</option>
+              <option value="Kulakan">Kulakan</option>
+              <option value="Operasional">Operasional</option>
+            </select>
+            <input type="month" id="filter-belanja-bulan" class="filter-input" aria-label="Filter bulan belanja" />
+          </div>
+        </div>
+        <div id="list-belanja" class="history-list"></div>
+      </section>
+
+      <!-- TAB 4: BUKU HUTANG PELANGGAN -->
+      <section id="tab-hutang" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <h3>Catat Hutang / Cicilan</h3>
+            <button type="button" class="btn-chip-add" data-open-new-customer="hutang">+ Pelanggan Baru</button>
+          </div>
+          <form id="form-hutang" class="app-form">
+            <div class="form-group autocomplete-wrap">
+              <label for="hutang-pelanggan-input">Nama Pelanggan</label>
+              <input type="text" id="hutang-pelanggan-input" class="customer-search-input" data-target="hutang" placeholder="Cari nama pelanggan..." autocomplete="off" required />
+              <input type="hidden" id="hutang-pelanggan-id" />
+              <div id="hutang-pelanggan-dropdown" class="autocomplete-dropdown hidden"></div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="hutang-tanggal">Tanggal</label>
+                <input type="date" id="hutang-tanggal" required />
+              </div>
+              <div class="form-group">
+                <label for="hutang-tipe">Tipe</label>
+                <select id="hutang-tipe" required>
+                  <option value="TAMBAH">TAMBAH (Bon Baru)</option>
+                  <option value="BAYAR">BAYAR (Cicil / Lunas)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="hutang-nominal">Nominal (Rp)</label>
+              <input type="text" id="hutang-nominal" class="rupiah-input" inputmode="numeric" placeholder="0" required />
+            </div>
+
+            <div class="form-group">
+              <label for="hutang-keterangan">Keterangan</label>
+              <input type="text" id="hutang-keterangan" placeholder="Misal: Rokok 2 slop + Gula 2kg" />
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block" data-submit-btn>Simpan Hutang</button>
+          </form>
+        </div>
+
+        <div class="subtab-bar" data-module="hutang">
+          <button type="button" class="subtab-btn active" data-subtab="hutang-aktif">Daftar Penghutang</button>
+          <button type="button" class="subtab-btn" data-subtab="hutang-riwayat">Semua Riwayat</button>
+        </div>
+
+        <div id="hutang-aktif" class="subtab-panel active">
+          <div id="list-penghutang" class="history-list"></div>
+        </div>
+        <div id="hutang-riwayat" class="subtab-panel">
+          <div id="list-hutang-riwayat" class="history-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: PROGRAM TABUNGAN IDUL FITRI -->
+      <section id="tab-tabungan" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <h3>Catat Mutasi Tabungan</h3>
+            <button type="button" class="btn-chip-add" data-open-new-customer="tabungan">+ Pelanggan Baru</button>
+          </div>
+          <form id="form-tabungan" class="app-form">
+            <div class="form-group autocomplete-wrap">
+              <label for="tabungan-pelanggan-input">Nama Peserta / Pelanggan</label>
+              <input type="text" id="tabungan-pelanggan-input" class="customer-search-input" data-target="tabungan" placeholder="Cari nama peserta..." autocomplete="off" required />
+              <input type="hidden" id="tabungan-pelanggan-id" />
+              <div id="tabungan-pelanggan-dropdown" class="autocomplete-dropdown hidden"></div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="tabungan-tanggal">Tanggal</label>
+                <input type="date" id="tabungan-tanggal" required />
+              </div>
+              <div class="form-group">
+                <label for="tabungan-periode">Periode</label>
+                <input type="text" id="tabungan-periode" readonly class="input-readonly" />
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="tabungan-tipe">Tipe Mutasi</label>
+                <select id="tabungan-tipe" required>
+                  <option value="SETOR">SETOR (Menabung)</option>
+                  <option value="BELANJA_LEBARAN">BELANJA LEBARAN</option>
+                  <option value="TARIK_TUNAI">TARIK TUNAI</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="tabungan-nominal">Nominal (Rp)</label>
+                <input type="text" id="tabungan-nominal" class="rupiah-input" inputmode="numeric" placeholder="0" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="tabungan-keterangan">Keterangan</label>
+              <input type="text" id="tabungan-keterangan" placeholder="Misal: Setoran minggu ke-3" />
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block" data-submit-btn>Simpan Tabungan</button>
+          </form>
+        </div>
+
+        <div class="subtab-bar" data-module="tabungan">
+          <button type="button" class="subtab-btn active" data-subtab="tabungan-peserta">Daftar Penabung</button>
+          <button type="button" class="subtab-btn" data-subtab="tabungan-riwayat">Riwayat Mutasi</button>
+        </div>
+
+        <div id="tabungan-peserta" class="subtab-panel active">
+          <div id="list-penabung" class="history-list"></div>
+        </div>
+        <div id="tabungan-riwayat" class="subtab-panel">
+          <div id="list-tabungan-riwayat" class="history-list"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- BOTTOM NAVIGATION BAR (5 TAB) -->
+    <nav class="bottom-nav" aria-label="Navigasi Utama">
+      <button type="button" class="nav-item active" data-tab="ringkasan">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="9"></rect>
+          <rect x="14" y="3" width="7" height="5"></rect>
+          <rect x="14" y="12" width="7" height="9"></rect>
+          <rect x="3" y="16" width="7" height="5"></rect>
+        </svg>
+        <span>Ringkasan</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="omset">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="1" x2="12" y2="23"></line>
+          <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+        </svg>
+        <span>Omset</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="belanja">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="9" cy="21" r="1"></circle>
+          <circle cx="20" cy="21" r="1"></circle>
+          <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+        </svg>
+        <span>Belanja</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="hutang">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+          <line x1="16" y1="17" x2="8" y2="17"></line>
+        </svg>
+        <span>Hutang</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="tabungan">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"></path>
+          <path d="M2 9v1c0 1.1.9 2 2 2h1"></path>
+        </svg>
+        <span>Tabungan</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL TAMBAH PELANGGAN BARU -->
+  <div id="modal-pelanggan" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Tambah Pelanggan Baru</h3>
+        <button type="button" class="modal-close" data-close-modal="modal-pelanggan">&times;</button>
+      </div>
+      <form id="form-pelanggan-baru" class="app-form">
+        <div class="form-group">
+          <label for="new-pelanggan-nama">Nama Lengkap / Panggilan</label>
+          <input type="text" id="new-pelanggan-nama" placeholder="Misal: Bu Siti RT 02" required />
+        </div>
+        <div class="form-group">
+          <label for="new-pelanggan-alamat">Catatan / Alamat (Opsional)</label>
+          <input type="text" id="new-pelanggan-alamat" placeholder="Misal: Depan mushola / No. HP" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" data-submit-btn>Simpan Pelanggan</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL DETAIL PELANGGAN (HUTANG / TABUNGAN) -->
+  <div id="modal-detail-pelanggan" class="modal-overlay hidden">
+    <div class="modal-card modal-tall">
+      <div class="modal-header">
+        <div>
+          <h3 id="detail-nama">Nama Pelanggan</h3>
+          <span id="detail-alamat" class="detail-sub"></span>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modal-detail-pelanggan">&times;</button>
+      </div>
+      <div id="detail-summary-box" class="detail-summary-box"></div>
+      <div id="detail-history-list" class="history-list"></div>
+    </div>
+  </div>
+
+  <!-- MODAL EDIT TRANSAKSI -->
+  <div id="modal-edit" class="modal-overlay hidden">
+    <div class="modal-card modal-tall">
+      <div class="modal-header">
+        <h3 id="edit-modal-title">Edit Transaksi</h3>
+        <button type="button" class="modal-close" data-close-modal="modal-edit">&times;</button>
+      </div>
+      <form id="form-edit" class="app-form">
+        <div id="edit-fields-container"></div>
+        <button type="submit" class="btn btn-primary btn-block" data-submit-btn>Simpan Perubahan</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFIKASI -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
